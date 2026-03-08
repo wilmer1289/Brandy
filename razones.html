@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>8 Razones · Brandy 🌺</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@200;300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+    :root { --pink:#f72585; --pink-light:#ff85b3; --purple:#7b2fff; --purple-light:#b47aff; --cyan:#00d4ff; --yellow:#ffe066; --yellow-light:#fff3a3; --dark:#080612; --white:#fef9ff; }
+    html, body { width:100%; height:100%; background:var(--dark); font-family:'Montserrat',sans-serif; color:var(--white); overflow:hidden; user-select:none; }
+    #bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    #particles  { position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden; }
+    .prog-wrap { position:fixed; top:0; left:0; right:0; height:3px; background:rgba(255,255,255,.06); z-index:100; }
+    .prog-fill  { height:100%; background:linear-gradient(90deg,var(--pink),var(--purple),var(--cyan)); transition:width .5s ease; }
+    .back-btn { position:fixed; top:18px; left:20px; z-index:100; font-size:.6rem; font-weight:300; letter-spacing:.2em; text-transform:uppercase; text-decoration:none; color:rgba(254,249,255,.35); transition:color .3s; cursor:pointer; background:none; border:none; }
+    .back-btn:hover { color:var(--pink-light); }
+    .counter { position:fixed; top:18px; right:20px; z-index:100; font-size:.6rem; font-weight:200; letter-spacing:.2em; color:rgba(254,249,255,.3); display:none; }
+    .counter b { color:var(--yellow); font-weight:400; }
+
+    /* ══ VIEWS ══ */
+    #view-grid, #view-card { position:fixed; inset:0; z-index:2; transition:opacity .45s, transform .45s; }
+    #view-grid { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px 20px; }
+    #view-grid.hide { opacity:0; transform:scale(.96); pointer-events:none; }
+    #view-card { opacity:0; pointer-events:none; transform:scale(1.03); display:flex; align-items:center; justify-content:center; }
+    #view-card.show { opacity:1; pointer-events:all; transform:scale(1); }
+
+    /* ══ GRID ══ */
+    .grid-title { font-family:'Cormorant Garamond',serif; font-size:clamp(1rem,3vw,1.5rem); font-weight:300; font-style:italic; color:rgba(254,249,255,.5); margin-bottom:20px; letter-spacing:.08em; text-align:center; }
+    .grid-title span { background:linear-gradient(135deg,var(--pink-light),var(--yellow-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:400; }
+    #card-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; max-width:560px; }
+
+    .grid-item { aspect-ratio:3/4; border-radius:14px; overflow:hidden; position:relative; cursor:pointer; border:1px solid rgba(255,255,255,.1); transition:transform .3s,box-shadow .3s,border-color .3s; animation:gridIn .5s cubic-bezier(.22,1,.36,1) both; }
+    .grid-item:hover { transform:translateY(-6px) scale(1.05); border-color:rgba(247,37,133,.55); box-shadow:0 14px 32px rgba(0,0,0,.65),0 0 22px rgba(247,37,133,.3); }
+    @keyframes gridIn { from{opacity:0;transform:translateY(20px) scale(.9)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .grid-item img { width:100%; height:100%; object-fit:cover; display:block; opacity:.85; transition:opacity .3s; }
+    .grid-item:hover img { opacity:1; }
+    .grid-overlay { position:absolute; inset:0; background:linear-gradient(to top,rgba(0,0,0,.70) 30%,transparent 65%); display:flex; flex-direction:column; justify-content:flex-end; align-items:center; padding:8px 7px 10px; }
+    .grid-num  { font-family:'Cormorant Garamond',serif; font-size:1rem; font-style:italic; font-weight:400; color:rgba(255,255,255,.9); text-shadow:0 0 10px rgba(255,255,255,.4); }
+    .grid-name { display:none; }
+    .grid-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:2rem; }
+
+    /* ══ STAGE ══ */
+    #stage { position:relative; width:100%; height:100%; display:flex; align-items:center; justify-content:center; perspective:1400px; }
+
+    /* ══ MAIN CARD — más grande ══ */
+    .main-card {
+      position:absolute;
+      width:min(540px, calc(96vw - 110px));  /* deja espacio al strip derecho */
+      border-radius:28px;
+      border:1px solid transparent;
+      opacity:0;
+      transform:translateX(120%) rotateY(-18deg) scale(.92);
+      padding:28px 36px 26px;
+      text-align:center;
+      overflow:hidden;
+      margin-right:auto;
+      left:50%;
+      translate:-55% 0;   /* leve desplazamiento izquierda para centrar visualmente */
+    }
+    .main-card.enter      { animation:cardFlyIn  .65s cubic-bezier(.22,1,.36,1) forwards; }
+    .main-card.exit-left  { animation:cardFlyLeft  .45s cubic-bezier(.55,0,1,.45) forwards; }
+    .main-card.exit-right { animation:cardFlyRight .45s cubic-bezier(.55,0,1,.45) forwards; }
+    @keyframes cardFlyIn   { from{opacity:0;transform:translateX(110%) rotateY(-22deg) scale(.9)} to{opacity:1;transform:translateX(0) rotateY(0) scale(1)} }
+    @keyframes cardFlyLeft { to{opacity:0;transform:translateX(-110%) rotateY(20deg) scale(.85)} }
+    @keyframes cardFlyRight{ to{opacity:0;transform:translateX(110%) rotateY(-20deg) scale(.85)} }
+    .main-card.enter::before { content:''; position:absolute; inset:-1px; border-radius:29px; background:var(--card-glow); opacity:0; animation:glowPulse 2s ease .3s forwards; z-index:-1; }
+    @keyframes glowPulse { 0%{opacity:0} 35%{opacity:.85} 100%{opacity:0} }
+
+    /* ══ WATERMARK NÚMERO — grande y visible ══ */
+    .card-watermark {
+      position:absolute;
+      font-family:'Cormorant Garamond',serif;
+      font-size:clamp(8rem, 28vw, 14rem);   /* ← mucho más grande */
+      font-weight:300;
+      font-style:italic;
+      color:var(--card-accent-color);        /* ← usa el color accent */
+      opacity:0.10;                          /* ← visible (antes 0.04) */
+      right:-10px;
+      bottom:-30px;
+      line-height:1;
+      pointer-events:none;
+      animation:watermarkIn .8s ease .2s both;
+    }
+    @keyframes watermarkIn { from{opacity:0;transform:translateX(20px)} to{opacity:.10;transform:translateX(0)} }
+
+    .card-photo-wrap { width:170px; height:170px; border-radius:50%; margin:0 auto 18px; overflow:hidden; border:3px solid var(--card-accent-color); box-shadow:0 8px 36px rgba(0,0,0,.6),0 0 34px var(--card-accent-color); animation:iconPop .55s cubic-bezier(.22,1,.36,1) .3s both; }
+    .card-photo-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+    .card-photo-wrap.couple { width:220px; height:170px; border-radius:18px; }
+    .card-photo-placeholder { width:100%; height:100%; display:flex; align-items:center; justify-content:center; font-size:3rem; background:rgba(255,255,255,.04); }
+    @keyframes iconPop { from{transform:scale(0) rotate(-12deg);opacity:0} to{transform:scale(1) rotate(0);opacity:1} }
+
+    /* ══ ETIQUETA RAZÓN #N ══ */
+    .card-num-label {
+      font-size:.7rem;               /* ← más grande (era .58rem) */
+      font-weight:300;
+      letter-spacing:.28em;
+      text-transform:uppercase;
+      margin-bottom:10px;
+      color:var(--card-accent-color);
+      opacity:0;
+      animation:fadeUp .5s ease .35s both;
+      text-shadow:0 0 14px var(--card-accent-color);
+    }
+
+    /* ══ TÍTULO ══ */
+    .card-title {
+      font-family:'Cormorant Garamond',serif;
+      font-size:clamp(1.5rem, 5vw, 2.4rem);  /* ← más grande (era 1.2–2rem) */
+      font-weight:400;
+      line-height:1.2;
+      color:var(--white);
+      margin-bottom:14px;
+      opacity:0;
+      animation:fadeUp .5s ease .45s both;
+    }
+
+    .card-divider { width:0; height:2px; border-radius:1px; background:linear-gradient(90deg,transparent,var(--card-accent-color),transparent); margin:0 auto 16px; animation:expandDiv .6s ease .5s both; }
+    @keyframes expandDiv { from{width:0;opacity:0} to{width:70px;opacity:1} }
+
+    /* ══ CUERPO ══ */
+    .card-body {
+      font-size:1rem;                /* ← más grande (era .88rem) */
+      font-weight:300;
+      line-height:1.85;
+      color:rgba(254,249,255,.72);
+      max-width:380px;
+      margin:0 auto 24px;
+      opacity:0;
+      animation:fadeUp .5s ease .55s both;
+    }
+
+    .humor-badge { display:inline-block; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); border-radius:20px; padding:4px 14px; font-size:.68rem; letter-spacing:.1em; color:rgba(254,249,255,.5); margin-bottom:12px; opacity:0; animation:fadeUp .5s ease .4s both; }
+    .card-nav { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; opacity:0; animation:fadeUp .5s ease .65s both; }
+    .nav-btn { font-family:'Montserrat',sans-serif; font-size:.65rem; font-weight:300; letter-spacing:.16em; text-transform:uppercase; border:none; cursor:pointer; padding:13px 24px; border-radius:30px; transition:transform .25s,box-shadow .25s; }
+    .nav-btn.next { background:linear-gradient(135deg,var(--pink-light),var(--purple-light)); color:var(--dark); box-shadow:0 6px 22px rgba(247,37,133,.35); }
+    .nav-btn.next:hover { transform:translateY(-2px); box-shadow:0 10px 28px rgba(247,37,133,.5); }
+    .nav-btn.prev { background:transparent; color:rgba(254,249,255,.4); border:1px solid rgba(254,249,255,.12); }
+    .nav-btn.prev:hover { color:var(--white); border-color:rgba(254,249,255,.35); }
+
+    /* ══ THUMBNAIL STRIP — derecha vertical ══ */
+    #thumb-strip {
+      position:fixed;
+      right:14px;
+      top:50%;
+      transform:translateY(-50%);
+      display:none;
+      flex-direction:column;
+      gap:8px;
+      z-index:50;
+      align-items:center;
+      padding:12px 10px;
+      background:rgba(8,6,18,.6);
+      backdrop-filter:blur(14px);
+      border-radius:20px;
+      border:1px solid rgba(255,255,255,.09);
+      max-height:90vh;
+      overflow-y:auto;
+      scrollbar-width:none;
+    }
+    #thumb-strip::-webkit-scrollbar { display:none; }
+    #thumb-strip.visible { display:flex; animation:slideInRight .4s cubic-bezier(.22,1,.36,1) both; }
+    @keyframes slideInRight { from{opacity:0;transform:translateY(-50%) translateX(30px)} to{opacity:1;transform:translateY(-50%) translateX(0)} }
+    .thumb-item {
+      width:72px;
+      height:96px;
+      border-radius:13px;
+      overflow:hidden;
+      cursor:pointer;
+      position:relative;
+      border:2px solid rgba(255,255,255,.1);
+      transition:transform .25s, border-color .25s, box-shadow .25s;
+      flex-shrink:0;
+    }
+    .thumb-item:hover { transform:translateX(-5px) scale(1.07); border-color:rgba(247,37,133,.6); box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 14px rgba(247,37,133,.35); }
+    .thumb-item.active { border-color:var(--pink-light); box-shadow:0 0 20px rgba(247,37,133,.7); transform:translateX(-6px) scale(1.1); }
+    .thumb-item img { width:100%; height:100%; object-fit:cover; display:block; opacity:.75; transition:opacity .25s; }
+    .thumb-item:hover img, .thumb-item.active img { opacity:1; }
+    .thumb-bg { position:absolute; inset:0; }
+    .thumb-num {
+      position:absolute;
+      bottom:5px; left:0; right:0;
+      text-align:center;
+      font-family:'Cormorant Garamond',serif;
+      font-size:.82rem;
+      font-style:italic;
+      font-weight:400;
+      color:rgba(255,255,255,.95);
+      text-shadow:0 1px 6px rgba(0,0,0,.95);
+      pointer-events:none;
+    }
+
+    /* ══ FINAL ══ */
+    .final-photo-wrap { width:140px; height:140px; border-radius:50%; margin:0 auto 18px; overflow:hidden; border:3px solid var(--card-accent-color); box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 34px var(--card-accent-color); animation:iconPop .6s cubic-bezier(.22,1,.36,1) .2s both; }
+    .final-photo-wrap img { width:100%; height:100%; object-fit:cover; display:block; }
+
+    /* ══ VIDEO en carta final ══ */
+    .final-video-wrap {
+      width:100%;
+      max-width:280px;
+      height:170px;
+      border-radius:16px;
+      overflow:hidden;
+      margin:0 auto 16px;
+      border:3px solid var(--card-accent-color);
+      box-shadow:0 8px 36px rgba(0,0,0,.6), 0 0 30px var(--card-accent-color);
+      animation:iconPop .6s cubic-bezier(.22,1,.36,1) .2s both;
+      position:relative;
+      background:#000;
+      cursor:pointer;
+    }
+    .final-video-wrap video {
+      width:100%; height:100%;
+      object-fit:cover;
+      display:block;
+    }
+    .video-play-hint {
+      position:absolute; inset:0;
+      display:flex; align-items:center; justify-content:center;
+      background:rgba(0,0,0,.28);
+      font-size:2.2rem;
+      transition:opacity .3s;
+    }
+    .final-video-wrap.playing .video-play-hint { opacity:0; }
+    .final-big { font-family:'Cormorant Garamond',serif; font-size:clamp(1.6rem,5vw,2.6rem); font-weight:300; line-height:1.15; margin-bottom:10px; background:linear-gradient(135deg,var(--white),var(--pink-light),var(--yellow-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; opacity:0; animation:fadeUp .6s ease .35s both; }
+    .final-sub { font-size:.88rem; font-weight:300; line-height:1.75; color:rgba(254,249,255,.65); max-width:320px; margin:0 auto 20px; opacity:0; animation:fadeUp .5s ease .55s both; }
+    .hl-pink { background:linear-gradient(135deg,var(--pink-light),var(--yellow-light)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; font-weight:400; }
+
+    .confetti-el { position:fixed; pointer-events:none; z-index:200; animation:confFall linear forwards; }
+    @keyframes confFall { 0%{opacity:1;transform:translateY(0) rotate(0)} 100%{opacity:0;transform:translateY(100vh) rotate(720deg)} }
+    .swipe-hint { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); font-size:.56rem; font-weight:200; letter-spacing:.2em; text-transform:uppercase; color:rgba(254,249,255,.2); z-index:99; pointer-events:none; display:none; animation:hintFade 3s ease 1s both; }
+    @keyframes hintFade { 0%{opacity:0} 20%{opacity:1} 80%{opacity:1} 100%{opacity:0} }
+    .floater { position:fixed; pointer-events:none; z-index:1; animation:floatUp linear infinite; }
+    .petal-el { border-radius:50% 0 50% 0; }
+    @keyframes floatUp { 0%{transform:translateY(0) rotate(-10deg);opacity:0} 12%{opacity:.5} 88%{opacity:.2} 100%{transform:translateY(-96vh) rotate(28deg);opacity:0} }
+    @keyframes fadeUp  { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes twinkle { 0%,100%{opacity:0;transform:scale(0)} 50%{opacity:1;transform:scale(1)} }
+  </style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div id="particles"></div>
+<div class="prog-wrap"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+<button class="back-btn" id="backBtn">← Volver</button>
+<div class="counter" id="counter"><b>1</b> / 8</div>
+
+<!-- GRID VIEW -->
+<div id="view-grid">
+  <p class="grid-title">Elige una razón, <span>Brandy</span> 🌺</p>
+  <div id="card-grid"></div>
+</div>
+
+<!-- CARD VIEW -->
+<div id="view-card">
+  <div id="stage"></div>
+</div>
+<!-- THUMBNAIL STRIP -->
+<div id="thumb-strip"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ═══════════════════════════
+   📸 FOTOS
+═══════════════════════════ */
+const FOTOS = {
+  carta1: 'brandy-1.jpeg',
+  carta2: 'brandy-2.jpeg',
+  carta3: 'brandy-3.jpeg',
+  carta4: 'brandy-7.jpeg',
+  carta5: 'brandy-pareja.jpeg',
+  carta6: 'brandy-6.jpeg',
+  carta7: 'brandy-10.jpeg',
+  carta8: 'brandy-4.jpeg',      // foto de portada para el thumb
+  video8: 'video.mp4',   // ← pon aquí el nombre de tu video
+};
+
+const CARDS = [
+  { num:1, photo:'carta1', title:'Tu amabilidad no tiene comparación',      body:'Hay personas que hacen el bien sin esperar nada, y tú eres una de ella, es algo que no es común en las personas, y por eso vales muchísimo.',                               grad:'linear-gradient(145deg,#1a0530,#2d0a50)', glow:'linear-gradient(135deg,rgba(180,122,255,.7),rgba(247,37,133,.4))', accent:'#b47aff' },
+  { num:2, photo:'carta2', title:'Eres más inteligente de lo que crees',    body:'Tu mente va rápido, piensa profundo y siempre encuentra la solución aunque no parezca xd.Esa inteligencia tuya es uno de tus superpoderes.',                              grad:'linear-gradient(145deg,#001a35,#002a55)', glow:'linear-gradient(135deg,rgba(0,212,255,.7),rgba(123,47,255,.4))',  accent:'#00d4ff' },
+  { num:3, photo:'carta3', title:'Tu esfuerzo habla por ti',                 body:'No esperas que las cosas pasen — las haces pasar. Cada cosa que te propones la das con todo, y eso dice mucho de ti.',                                  grad:'linear-gradient(145deg,#1a1500,#2e2400)', glow:'linear-gradient(135deg,rgba(255,224,102,.7),rgba(247,37,133,.3))', accent:'#ffe066' },
+  { num:4, photo:'carta4', title:'Eres la definición de perfeccionista',    body:'Si algo no está bien hecho, simplemente no existe en tu mundo. Sí, a veces desesperas un poco... pero gracias a eso todo te sale increíble. 😅',     grad:'linear-gradient(145deg,#001a1a,#002a2e)', glow:'linear-gradient(135deg,rgba(0,212,255,.6),rgba(0,255,180,.4))',   accent:'#00ffb4' },
+  { num:5, photo:'carta5', title:'Le atinaste con Marlon 😂',body:'Seamos honestos — no se merece tanto, pero bueno hace su mejor esfuerzo, tú eres tan buena persona que hasta eso se lo perdonamos. ¡Que viva el amor! 💀', grad:'linear-gradient(145deg,#1a0010,#2e001a)', glow:'linear-gradient(135deg,rgba(247,37,133,.8),rgba(255,100,150,.4))', accent:'#ff85b3' },
+  { num:6, photo:'carta6', title:'Tienes el corazón más grande del grupo',  body:'Siempre estás para los demás sin que te lo pidan. Esa generosidad tuya no pasa desapercibida.',                                             grad:'linear-gradient(145deg,#1a0020,#2e0035)', glow:'linear-gradient(135deg,rgba(247,37,133,.7),rgba(180,122,255,.4))', accent:'#f72585' },
+  { num:7, photo:'carta7', title:'Eres la amiga que todos quisieran tener', body:'Leal, presente y sincera. De las de verdad, de las que ya no hay. Tener una amiga como tú es un privilegio.',                                         grad:'linear-gradient(145deg,#050020,#0a0038)', glow:'linear-gradient(135deg,rgba(123,47,255,.8),rgba(0,212,255,.4))',   accent:'#7b2fff' },
+  { num:8, photo:'carta8', title:'El mundo es mejor con la niñita en él', final:true,                                                                                                                                                          grad:'linear-gradient(145deg,#0a0020,#150030,#05001a)', glow:'linear-gradient(135deg,rgba(247,37,133,.6),rgba(123,47,255,.5),rgba(0,212,255,.4))', accent:'#ff85b3' },
+];
+
+const TOTAL = CARDS.length;
+let current = 0, animating = false, inCardView = false;
+
+/* THREE.JS */
+const cvs=document.getElementById('bg-canvas'),rndr=new THREE.WebGLRenderer({canvas:cvs,alpha:true,antialias:true});
+rndr.setPixelRatio(Math.min(devicePixelRatio,2));rndr.setSize(innerWidth,innerHeight);
+const sc3=new THREE.Scene(),cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.01,500);cam.position.z=6;
+const pal=[new THREE.Color('#f72585'),new THREE.Color('#7b2fff'),new THREE.Color('#00d4ff'),new THREE.Color('#ffe066'),new THREE.Color('#ff85b3'),new THREE.Color('#b47aff'),new THREE.Color('#00ffb4')];
+let smx=0,smy=0,tmx=0,tmy=0,tt=0;
+document.addEventListener('mousemove',e=>{tmx=(e.clientX/innerWidth-.5)*2;tmy=(e.clientY/innerHeight-.5)*2;});
+[[1000,22,10,.05,.8,1],[600,14,5,.03,.5,1.5],[350,9,3,.016,.3,2]].forEach(([count,spread,dz,size,op,sm])=>{
+  const g=new THREE.BufferGeometry(),p=new Float32Array(count*3),c=new Float32Array(count*3);
+  for(let i=0;i<count;i++){p[i*3]=(Math.random()-.5)*spread;p[i*3+1]=(Math.random()-.5)*spread;p[i*3+2]=(Math.random()-.5)*dz;const col=pal[Math.floor(Math.random()*pal.length)];c[i*3]=col.r;c[i*3+1]=col.g;c[i*3+2]=col.b;}
+  g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({size,vertexColors:true,transparent:true,opacity:op,sizeAttenuation:true}));sc3.add(pts);
+  (function loop(){requestAnimationFrame(loop);tt+=.003;smx+=(tmx-smx)*.035;smy+=(tmy-smy)*.035;pts.rotation.y=tt*.08*sm+smx*.05;pts.rotation.x=tt*.05*sm+smy*.03;pts.rotation.z=tt*.03*sm;rndr.render(sc3,cam);})();
+});
+window.addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();rndr.setSize(innerWidth,innerHeight);});
+
+/* 2D PARTICLES */
+const pCont=document.getElementById('particles'),vib=['#f72585','#7b2fff','#00d4ff','#ffe066','#ff85b3','#b47aff','#00ffb4'];
+const twSt=document.createElement('style');twSt.textContent='@keyframes twinkle{0%,100%{opacity:0;transform:scale(0)}50%{opacity:1;transform:scale(1)}}';document.head.appendChild(twSt);
+for(let i=0;i<24;i++){const el=document.createElement('div');el.className='floater petal-el';const sz=6+Math.random()*10;Object.assign(el.style,{left:`${Math.random()*100}vw`,bottom:'-20px',width:`${sz}px`,height:`${sz*1.3}px`,background:vib[i%vib.length],animationDuration:`${9+Math.random()*11}s`,animationDelay:`${Math.random()*15}s`,opacity:.6});pCont.appendChild(el);}
+for(let i=0;i<70;i++){const s=document.createElement('div');Object.assign(s.style,{position:'fixed',left:`${Math.random()*100}vw`,top:`${Math.random()*100}vh`,width:`${1+Math.random()*2.5}px`,height:`${1+Math.random()*2.5}px`,borderRadius:'50%',background:vib[Math.floor(Math.random()*vib.length)],opacity:.7,animation:`twinkle ${1.5+Math.random()*3}s ease-in-out ${Math.random()*6}s infinite`,pointerEvents:'none',zIndex:'1'});document.body.appendChild(s);}
+
+/* BUILD GRID */
+const gridEl = document.getElementById('card-grid');
+CARDS.forEach((d, idx) => {
+  const item = document.createElement('div');
+  item.className = 'grid-item';
+  item.style.background = d.grad;
+  item.style.animationDelay = (idx * 0.07) + 's';
+  const src = FOTOS[d.photo] || '';
+  item.innerHTML = `
+    <img src="${src}" alt="${d.title}" onerror="this.style.display='none';this.nextElementSibling.insertAdjacentHTML('beforebegin','<div class=grid-placeholder>🌺</div>')"/>
+    <div class="grid-overlay">
+      <span class="grid-num">${d.final ? '✦' : `#${d.num}`}</span>
+      <span class="grid-name">${d.title.length > 30 ? d.title.slice(0,28)+'…' : d.title}</span>
+    </div>`;
+  item.addEventListener('click', () => openCard(idx));
+  gridEl.appendChild(item);
+});
+
+/* BUILD CARD */
+function imgTag(key, alt, cls, fb) {
+  return `<div class="${cls}"><img src="${FOTOS[key]||''}" alt="${alt}" onerror="this.parentElement.innerHTML='<div class=card-photo-placeholder>${fb}</div>'"/></div>`;
+}
+
+function buildMainCard(idx) {
+  const d = CARDS[idx], el = document.createElement('div');
+  el.className = 'main-card';
+  el.style.cssText = `background:${d.grad};--card-glow:${d.glow};--card-accent-color:${d.accent};`;
+
+  if (d.final) {
+    el.innerHTML = `
+      <div class="card-watermark">✦</div>
+      <div class="final-video-wrap" id="videoWrap">
+        <video src="${FOTOS.video8}" playsinline loop preload="metadata"
+          onerror="this.parentElement.innerHTML='<div class=card-photo-placeholder>🎬</div>'"></video>
+        <div class="video-play-hint">▶</div>
+      </div>
+      <h3 class="final-big">Feliz Día,<br>Brandy Juleisy</h3>
+      <div class="card-divider" style="animation:expandDiv .6s ease .4s both;margin-bottom:18px;"></div>
+      <p class="final-sub">Este 8 de marzo te celebramos tal como eres —<br>perfecta a tu manera, divertida, inteligente, amable.<br><br><span class="hl-pink">Brandy Juleisy Ríos Albitres</span>,<br>hoy y siempre, la <span class="hl-pink">Mejor Amiga</span>. 🌺</p>
+      <div class="card-nav" style="opacity:0;animation:fadeUp .5s ease .7s both;">
+        <button class="nav-btn prev" id="prevBtn">← Anterior</button>
+        <button class="nav-btn next" id="nextBtn">↺ Volver al inicio</button>
+      </div>`;
+    // autoplay video on tap/click
+    setTimeout(()=>{
+      const wrap=el.querySelector('#videoWrap');
+      const vid=wrap?.querySelector('video');
+      if(vid){
+        wrap.addEventListener('click',()=>{
+          if(vid.paused){ vid.play(); wrap.classList.add('playing'); }
+          else { vid.pause(); wrap.classList.remove('playing'); }
+        });
+      }
+    },300);
+    return el;
+  }
+
+  const cls = d.couple ? 'card-photo-wrap couple' : 'card-photo-wrap';
+  el.innerHTML = `
+    <div class="card-watermark">${String(d.num).padStart(2,'0')}</div>
+    ${imgTag(d.photo, d.couple ? 'Brandy y Marlon' : 'Brandy', cls, d.couple ? '👫' : '🌺')}
+    ${d.humor ? `<div class="humor-badge">😂 razón con amor y humor</div>` : ''}
+    <p class="card-num-label">Razón #${d.num}</p>
+    <h3 class="card-title">${d.title}</h3>
+    <div class="card-divider"></div>
+    <p class="card-body">${d.body}</p>
+    <div class="card-nav">
+      <button class="nav-btn prev" id="prevBtn">← Anterior</button>
+      <button class="nav-btn next" id="nextBtn">${idx === TOTAL-2 ? '¡Y el final! →' : 'Siguiente →'}</button>
+    </div>`;
+  return el;
+}
+
+/* VIEWS */
+const viewGrid=document.getElementById('view-grid'),viewCard=document.getElementById('view-card');
+const counter=document.getElementById('counter'),backBtn=document.getElementById('backBtn');
+const thumbStrip=document.getElementById('thumb-strip');
+let activeCard = null;
+
+/* BUILD THUMB STRIP once */
+(function buildStrip(){
+  CARDS.forEach((d,idx)=>{
+    const t=document.createElement('div');
+    t.className='thumb-item';
+    t.dataset.idx=idx;
+    const src=FOTOS[d.photo]||'';
+    t.innerHTML=`<div class="thumb-bg" style="background:${d.grad}"></div>
+      <img src="${src}" alt="#${d.num}" onerror="this.style.display='none'"/>
+      <span class="thumb-num">${d.final?'✦':'#'+d.num}</span>`;
+    t.addEventListener('click',()=>{ if(!animating && inCardView) { const dir=idx>current?'right':'left'; current=idx; showCard(idx,dir); } });
+    thumbStrip.appendChild(t);
+  });
+})();
+
+function updateThumbStrip(idx){
+  thumbStrip.querySelectorAll('.thumb-item').forEach((t,i)=>t.classList.toggle('active',i===idx));
+}
+
+function openCard(idx) {
+  current = idx; inCardView = true;
+  viewGrid.classList.add('hide');
+  viewCard.classList.add('show');
+  counter.style.display = '';
+  thumbStrip.classList.add('visible');
+  backBtn.textContent = '← Ver todas';
+  showCard(idx, 'right', true);
+}
+
+function goGrid() {
+  inCardView = false;
+  viewGrid.classList.remove('hide');
+  viewCard.classList.remove('show');
+  counter.style.display = 'none';
+  thumbStrip.classList.remove('visible');
+  backBtn.textContent = '← Volver';
+  if (activeCard) { activeCard.remove(); activeCard = null; }
+  document.getElementById('progFill').style.width = '0%';
+}
+
+function showCard(idx, direction='right', fresh=false) {
+  if (animating) return; animating = true;
+  if (activeCard && !fresh) {
+    activeCard.classList.add(direction === 'right' ? 'exit-left' : 'exit-right');
+    const d = activeCard; setTimeout(() => d.remove(), 500);
+  } else if (activeCard) { activeCard.remove(); }
+  const el = buildMainCard(idx);
+  document.getElementById('stage').appendChild(el);
+  void el.offsetWidth; el.classList.add('enter'); activeCard = el;
+  el.querySelector('#nextBtn')?.addEventListener('click', goNext);
+  el.querySelector('#prevBtn')?.addEventListener('click', goPrev);
+  updateUI(idx); setTimeout(() => { animating = false; }, 700);
+}
+
+function goNext() {
+  if (animating) return;
+  if (current === TOTAL - 1) { current = 0; showCard(0, 'right'); return; }
+  current++; showCard(current, 'right');
+  if (current === TOTAL - 1) launchConfetti();
+}
+function goPrev() {
+  if (animating) return;
+  if (current === 0) { goGrid(); return; }
+  current--; showCard(current, 'left');
+}
+function updateUI(idx) {
+  document.getElementById('progFill').style.width = ((idx+1)/TOTAL*100)+'%';
+  counter.innerHTML = `<b>${idx+1}</b> / ${TOTAL}`;
+  updateThumbStrip(idx);
+}
+
+/* BACK BTN */
+backBtn.addEventListener('click', () => {
+  if (inCardView) goGrid();
+  else window.location.href = 'index.html';
+});
+
+/* CONFETTI */
+function launchConfetti(){for(let i=0;i<100;i++){setTimeout(()=>{const c=document.createElement('div');c.className='confetti-el';Object.assign(c.style,{left:`${Math.random()*100}vw`,top:'-10px',background:vib[Math.floor(Math.random()*vib.length)],borderRadius:Math.random()>.5?'50%':'3px',width:`${5+Math.random()*9}px`,height:`${5+Math.random()*9}px`,animationDuration:`${2+Math.random()*2.5}s`});document.body.appendChild(c);setTimeout(()=>c.remove(),5000);},i*24);}}
+
+/* SWIPE */
+let tStartX=null;
+document.addEventListener('touchstart',e=>{if(!inCardView)return;tStartX=e.touches[0].clientX;},{passive:true});
+document.addEventListener('touchend',e=>{if(!inCardView||tStartX===null)return;const dx=e.changedTouches[0].clientX-tStartX;tStartX=null;if(Math.abs(dx)<50)return;dx<0?goNext():goPrev();});
+let mStartX=null;
+document.addEventListener('mousedown',e=>{if(!inCardView)return;mStartX=e.clientX;});
+document.addEventListener('mouseup',e=>{if(!inCardView||mStartX===null)return;const dx=e.clientX-mStartX;mStartX=null;if(Math.abs(dx)<60)return;dx<0?goNext():goPrev();});
+document.addEventListener('keydown',e=>{if(!inCardView)return;if(e.key==='ArrowRight')goNext();if(e.key==='ArrowLeft')goPrev();if(e.key==='Escape')goGrid();});
+</script>
+</body>
+</html>
